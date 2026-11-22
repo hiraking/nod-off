@@ -13,7 +13,11 @@ sealed interface TimerState {
 
 sealed interface TimerEvent {
     data class TileTapped(val now: Long, val durationMin: Int) : TimerEvent
-    data object ExtendPressed : TimerEvent
+    /** 状態によらず、いまから durationMin 分で始め直す（声からの開始） */
+    data class StartRequested(val now: Long, val durationMin: Int) : TimerEvent
+
+    /** 終了時刻を minutes 分延ばす */
+    data class ExtendRequested(val minutes: Int) : TimerEvent
     data object CancelPressed : TimerEvent
     data object FadeAlarmFired : TimerEvent
 
@@ -50,9 +54,11 @@ object TimerMachine {
             is TimerState.Running, is TimerState.Fading -> cancel(state)
         }
 
-        TimerEvent.ExtendPressed -> when (state) {
-            is TimerState.Running -> runUntil(state, state.endAt + Config.EXTEND_MILLIS)
-            is TimerState.Fading -> runUntil(state, state.endAt + Config.EXTEND_MILLIS)
+        is TimerEvent.StartRequested -> runUntil(state, event.now + event.durationMin * 60_000L)
+
+        is TimerEvent.ExtendRequested -> when (state) {
+            is TimerState.Running -> runUntil(state, state.endAt + event.minutes * 60_000L)
+            is TimerState.Fading -> runUntil(state, state.endAt + event.minutes * 60_000L)
             TimerState.Idle -> cleanUp()
         }
 

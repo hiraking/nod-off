@@ -17,13 +17,23 @@ object TimerController {
     private const val DEBUG_DURATION_MIN = 30
 
     /** イベントを状態機械に通し、新しい状態を保存してから、副作用を実行する。 */
-    @Synchronized
     fun dispatch(context: Context, event: TimerEvent) {
+        dispatchReporting(context, event)
+    }
+
+    /**
+     * [dispatch] と同じことをして、(前の状態, 後の状態) を返す。
+     * 前の状態の読み取りと dispatch を同じロックの中でするので、間に別の操作が入らない。
+     */
+    @Synchronized
+    fun dispatchReporting(context: Context, event: TimerEvent): Pair<TimerState, TimerState> {
         val store = NodOffStore(context)
-        val transition = TimerMachine.reduce(currentState(context), event)
+        val before = currentState(context)
+        val transition = TimerMachine.reduce(before, event)
         // 副作用より先に保存する。FadeService のループはこの状態を見てフェードをやめる
         store.state = transition.state
         EffectRunner(context).run(transition.effects)
+        return before to transition.state
     }
 
     /**

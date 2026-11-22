@@ -38,10 +38,40 @@ class TimerMachineTest {
         )
     }
 
-    // --- ExtendPressed ---
+    // --- StartRequested ---
+
+    @Test fun startWhileIdleRuns() {
+        val t = TimerMachine.reduce(TimerState.Idle, TimerEvent.StartRequested(now = 1_000L, durationMin = 15))
+        assertEquals(TimerState.Running(901_000L), t.state)
+        assertEquals(
+            listOf(
+                Effect.CancelFadeAlarm, Effect.ScheduleFadeAlarm(901_000L - 15_000L),
+                Effect.ShowCountdown(901_000L), Effect.RefreshTile,
+            ),
+            t.effects,
+        )
+    }
+
+    @Test fun startWhileRunningRestartsFromNow() {
+        val t = TimerMachine.reduce(TimerState.Running(5_000_000L), TimerEvent.StartRequested(now = 2_000_000L, durationMin = 15))
+        assertEquals(TimerState.Running(2_900_000L), t.state)
+    }
+
+    @Test fun startWhileFadingStopsFadeAndRestarts() {
+        val t = TimerMachine.reduce(TimerState.Fading(100_000L), TimerEvent.StartRequested(now = 90_000L, durationMin = 15))
+        assertEquals(TimerState.Running(990_000L), t.state)
+        assertEquals(listOf(Effect.StopFade, Effect.RestoreVolumeNow), t.effects.take(2))
+    }
+
+    // --- ExtendRequested ---
+
+    @Test fun extendRequestedAddsMinutes() {
+        val t = TimerMachine.reduce(TimerState.Running(1_000_000L), TimerEvent.ExtendRequested(20))
+        assertEquals(TimerState.Running(2_200_000L), t.state)
+    }
 
     @Test fun extendWhileRunningAddsTenMinutes() {
-        val t = TimerMachine.reduce(TimerState.Running(endAt = 100_000L), TimerEvent.ExtendPressed)
+        val t = TimerMachine.reduce(TimerState.Running(endAt = 100_000L), TimerEvent.ExtendRequested(10))
         assertEquals(TimerState.Running(700_000L), t.state)
         assertEquals(
             listOf(
@@ -53,7 +83,7 @@ class TimerMachineTest {
     }
 
     @Test fun extendWhileFadingRestoresVolumeAndAddsTenMinutes() {
-        val t = TimerMachine.reduce(TimerState.Fading(endAt = 100_000L), TimerEvent.ExtendPressed)
+        val t = TimerMachine.reduce(TimerState.Fading(endAt = 100_000L), TimerEvent.ExtendRequested(10))
         assertEquals(TimerState.Running(700_000L), t.state)
         assertEquals(listOf(Effect.StopFade, Effect.RestoreVolumeNow), t.effects.take(2))
         assertEquals(
@@ -104,7 +134,7 @@ class TimerMachineTest {
 
     @Test fun staleEventsWhileIdleOnlyCleanUp() {
         val events = listOf(
-            TimerEvent.ExtendPressed, TimerEvent.CancelPressed,
+            TimerEvent.ExtendRequested(10), TimerEvent.CancelPressed,
             TimerEvent.FadeAlarmFired, TimerEvent.FadeEnded,
         )
         for (e in events) {

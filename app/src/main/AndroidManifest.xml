@@ -28,6 +28,13 @@
             android:name=".TimerActionReceiver"
             android:exported="false" />
 
+        <!-- ほかのアプリ（beck）からの操作の入口。権限は付けない：
+             署名の確かめは call の中でする（入れる順に左右されないため） -->
+        <provider
+            android:name=".TimerProvider"
+            android:authorities="io.github.hiraking.nodoff.timer"
+            android:exported="true" />
+
         <!-- 設定画面。ランチャーと、タイルの長押し（QS_TILE_PREFERENCES）から開く -->
         <activity
             android:name=".SettingsActivity"
