@@ -24,6 +24,25 @@ class TimerProtocolTest {
         assertEquals("not_running", r.result)
         assertEquals("idle", r.state)
         assertNull(r.remainingMs)
+        assertNull(r.minutes)
+    }
+
+    @Test fun extendWhileRunningIsExtended() {
+        val r = TimerProtocol.reply("extend", TimerState.Running(50_000L), TimerState.Running(650_000L), now = 1_000L, minutes = 10, listenerAccess = false)
+        assertEquals(true, r.ok)
+        assertEquals("extended", r.result)
+        assertEquals("running", r.state)
+        assertEquals(649_000L, r.remainingMs)
+        assertNull(r.minutes)
+    }
+
+    @Test fun badArgsKeepsStateAndIsNotOk() {
+        val r = TimerProtocol.badArgs(TimerState.Running(11_000L), now = 1_000L, listenerAccess = true)
+        assertEquals(false, r.ok)
+        assertEquals("bad_args", r.result)
+        assertEquals("running", r.state)
+        assertEquals(10_000L, r.remainingMs)
+        assertNull(r.minutes)
     }
 
     @Test fun cancelWhileIdleIsNotRunning() {

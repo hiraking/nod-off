@@ -17,7 +17,6 @@ object TimerController {
     private const val DEBUG_DURATION_MIN = 30
 
     /** イベントを状態機械に通し、新しい状態を保存してから、副作用を実行する。 */
-    @Synchronized
     fun dispatch(context: Context, event: TimerEvent) {
         dispatchReporting(context, event)
     }

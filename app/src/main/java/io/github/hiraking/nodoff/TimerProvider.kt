@@ -19,6 +19,7 @@ import io.github.hiraking.nodoff.platform.MediaPauser
 import io.github.hiraking.nodoff.platform.NodOffStore
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * ほかのアプリ（beck）からタイマーを操作する入口。ContentProvider.call で受ける。
@@ -81,7 +82,13 @@ class TimerProvider : ContentProvider() {
         val latch = CountDownLatch(1)
         var result: Bundle? = null
         var error: Throwable? = null
+        // 待ちきれて呼び出し側が失敗を返したあとに、遅れて実行されて効いてしまわないようにする
+        val abandoned = AtomicBoolean(false)
         Handler(Looper.getMainLooper()).post {
+            if (abandoned.get()) {
+                latch.countDown()
+                return@post
+            }
             try {
                 result = block()
             } catch (t: Throwable) {
@@ -90,7 +97,10 @@ class TimerProvider : ContentProvider() {
                 latch.countDown()
             }
         }
-        if (!latch.await(3, TimeUnit.SECONDS)) throw IllegalStateException("main thread did not respond in 3s")
+        if (!latch.await(3, TimeUnit.SECONDS)) {
+            abandoned.set(true)
+            throw IllegalStateException("main thread did not respond in 3s")
+        }
         error?.let { throw it }
         return result ?: throw IllegalStateException("no result")
     }

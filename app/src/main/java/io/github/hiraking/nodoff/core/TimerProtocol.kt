@@ -70,7 +70,9 @@ object TimerProtocol {
             METHOD_CANCEL -> if (before == TimerState.Idle) RESULT_NOT_RUNNING else RESULT_CANCELLED
             else -> RESULT_STATUS
         }
-        return stateReply(ok = true, result = result, state = after, now = now, minutes = minutes, listenerAccess = listenerAccess)
+        return stateReply(ok = true, result = result, state = after, now = now,
+            // minutes を返すのは start だけ（使った分）
+            minutes = if (method == METHOD_START) minutes else null, listenerAccess = listenerAccess)
     }
 
     /** 引数が不正なときの返事。状態は status と同じに埋める */
