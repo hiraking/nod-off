@@ -10,7 +10,7 @@ class TimerActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_EXTEND -> TimerController.dispatch(context, TimerEvent.ExtendPressed)
+            ACTION_EXTEND -> TimerController.dispatch(context, TimerEvent.ExtendRequested(EXTEND_MINUTES))
             ACTION_CANCEL -> TimerController.dispatch(context, TimerEvent.CancelPressed)
             ACTION_FADE_ALARM -> TimerController.dispatch(context, TimerEvent.FadeAlarmFired)
             // 外から届くのは debug ビルドだけ（main のマニフェストではこのレシーバーは exported="false"）
@@ -28,6 +28,9 @@ class TimerActionReceiver : BroadcastReceiver() {
         const val ACTION_DEBUG_START = "io.github.hiraking.nodoff.DEBUG_START"
 
         /** ACTION_DEBUG_START で、何秒後に終わるか（Int）。FADE_MILLIS より長くする */
+        /** 通知の「延長」ボタンで延ばす分 */
+        private const val EXTEND_MINUTES = 10
+
         const val EXTRA_SECONDS = "seconds"
     }
 }
