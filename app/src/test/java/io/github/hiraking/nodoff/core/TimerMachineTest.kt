@@ -38,8 +38,6 @@ class TimerMachineTest {
         )
     }
 
-    // --- ExtendRequested ---
-
     // --- StartRequested ---
 
     @Test fun startWhileIdleRuns() {
@@ -65,21 +63,11 @@ class TimerMachineTest {
         assertEquals(listOf(Effect.StopFade, Effect.RestoreVolumeNow), t.effects.take(2))
     }
 
+    // --- ExtendRequested ---
+
     @Test fun extendRequestedAddsMinutes() {
         val t = TimerMachine.reduce(TimerState.Running(1_000_000L), TimerEvent.ExtendRequested(20))
         assertEquals(TimerState.Running(2_200_000L), t.state)
-    }
-
-    @Test fun extendRequestedWhileFadingRuns() {
-        val t = TimerMachine.reduce(TimerState.Fading(100_000L), TimerEvent.ExtendRequested(10))
-        assertEquals(TimerState.Running(700_000L), t.state)
-        assertEquals(listOf(Effect.StopFade, Effect.RestoreVolumeNow), t.effects.take(2))
-    }
-
-    @Test fun extendRequestedWhileIdleCleansUp() {
-        val t = TimerMachine.reduce(TimerState.Idle, TimerEvent.ExtendRequested(10))
-        assertEquals(TimerState.Idle, t.state)
-        assertEquals(listOf(Effect.ClearCountdown, Effect.RefreshTile), t.effects)
     }
 
     @Test fun extendWhileRunningAddsTenMinutes() {

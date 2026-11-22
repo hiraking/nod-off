@@ -17,6 +17,16 @@
 | 通知の「+10 分」 | 残り時間に 10 分足します |
 | 通知の「キャンセル」 | タイマーを止めます。音量を下げている途中なら、すぐに元に戻します |
 
+## ほかのアプリからの操作
+
+同じ署名のアプリだけが、ContentProvider の `call` でタイマーを操作できます。署名が違うアプリ（adb の shell を含む）は `SecurityException` で断られます。自分専用の音声アシスタント beck から、声でのタイマー操作に使っています。
+
+- authority：`io.github.hiraking.nodoff.timer`（`content://io.github.hiraking.nodoff.timer`）
+- method：`start`・`extend`・`cancel`・`status`
+- 引数：`minutes`（Int、1〜180 分）。`start` で省くと既定の時間、`extend` で省くと 10 分
+- 返事：`version`（1）・`ok`・`result`（`started`／`extended`／`cancelled`／`status`／`not_running`／`bad_args`）・`state`（`idle`／`running`／`fading`）・`remaining_ms`（動いているときだけ）・`minutes`（`start` で使った分）・`listener_access`
+- 動いていないときの `extend`・`cancel` は `not_running`（`ok` は true）。知らない method や範囲の外の `minutes` は `bad_args`（`ok` は false）
+
 ## ビルドと入れ方
 
 ```bash

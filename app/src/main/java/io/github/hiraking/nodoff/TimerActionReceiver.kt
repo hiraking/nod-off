@@ -3,6 +3,7 @@ package io.github.hiraking.nodoff
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.hiraking.nodoff.core.Config
 import io.github.hiraking.nodoff.core.TimerEvent
 
 /** 通知のボタンとフェード開始のアラームを受ける。debug ビルドでは adb からの開始も受ける。 */
@@ -27,10 +28,10 @@ class TimerActionReceiver : BroadcastReceiver() {
         const val ACTION_FADE_ALARM = "io.github.hiraking.nodoff.FADE_ALARM"
         const val ACTION_DEBUG_START = "io.github.hiraking.nodoff.DEBUG_START"
 
-        /** ACTION_DEBUG_START で、何秒後に終わるか（Int）。FADE_MILLIS より長くする */
-        /** 通知の「延長」ボタンで延ばす分 */
-        private const val EXTEND_MINUTES = 10
+        /** 通知の「延長」ボタンと、外からの延長の既定で延ばす分（Config.EXTEND_MILLIS から） */
+        const val EXTEND_MINUTES = (Config.EXTEND_MILLIS / 60_000L).toInt()
 
+        /** ACTION_DEBUG_START で、何秒後に終わるか（Int）。FADE_MILLIS より長くする */
         const val EXTRA_SECONDS = "seconds"
     }
 }
