@@ -82,8 +82,14 @@ class FadeService : Service() {
         }
 
         // 3. 一時停止し、確かめられたときだけ音量を戻す
-        val trigger = when (MediaPauser(this).pauseAll()) {
-            PauseResult.PAUSED -> RestorePolicy.Trigger.PAUSE_CONFIRMED
+        val pauser = MediaPauser(this)
+        val trigger = when (pauser.pauseAll()) {
+            PauseResult.PAUSED -> {
+                // 翌朝のアラームのあとに再開しないよう、止めたアプリにフォーカスを手放させる。
+                // 音量が 0 のうちに、フォアグラウンドサービスの中で行う
+                pauser.releaseAudioFocusHeldByOthers()
+                RestorePolicy.Trigger.PAUSE_CONFIRMED
+            }
             PauseResult.NOTHING_PLAYING -> RestorePolicy.Trigger.NO_MEDIA_PLAYING
             PauseResult.STILL_PLAYING -> RestorePolicy.Trigger.STILL_PLAYING_AFTER_PAUSE
         }
