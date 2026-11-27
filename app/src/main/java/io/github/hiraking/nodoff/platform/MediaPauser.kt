@@ -3,6 +3,8 @@ package io.github.hiraking.nodoff.platform
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -69,6 +71,34 @@ class MediaPauser(context: Context) {
         }
     }
 
+    /**
+     * 一時停止のあとも、オーディオフォーカスを持ったままのアプリがある（Udemy Business など media3 のプレイヤー）。
+     * すると、翌朝のアラームがフォーカスを一時的に取って返したときに GAIN が届き、再生が始まってしまう。
+     * フォーカスを一瞬だけ取ってすぐ返し、持っていたアプリに完全な LOSS を届けて手放させる。
+     * 完全な LOSS を受けたアプリはフォーカスの順番から外れるので、返してもそのアプリには戻らない。
+     *
+     * 止まったのを確かめたあとにだけ呼ぶ。鳴っているあいだに呼ぶと、フォーカスで止める方式 C になってしまう。
+     * 取れなかったとき（通話中など）は何もしない。
+     */
+    suspend fun releaseAudioFocusHeldByOthers() {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
+                    .build(),
+            )
+            .setOnAudioFocusChangeListener { }
+            .build()
+        if (audioManager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        try {
+            // LOSS を受けたアプリが手放し終えるまで、少しだけ持っておく
+            delay(FOCUS_HOLD_MILLIS)
+        } finally {
+            audioManager.abandonAudioFocusRequest(request)
+        }
+    }
+
     private fun sendMediaPauseKey() {
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
@@ -77,5 +107,6 @@ class MediaPauser(context: Context) {
     private companion object {
         const val CHECK_TIMEOUT_MILLIS = 3_000L
         const val CHECK_INTERVAL_MILLIS = 250L
+        const val FOCUS_HOLD_MILLIS = 500L
     }
 }
